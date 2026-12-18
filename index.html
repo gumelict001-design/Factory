@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Factory POS</title>
+<meta name="theme-color" content="#1c231f">
+<style>
+:root {
+--ink:#1c231f; --ink-soft:#4c564f; --ink-mute:#7c857e; --bg:#f4f6f2; --card:#fff; --line:#dde3d9; --line-strong:#c3ccbf;
+--brand:#1f6b4a; --brand-dark:#154d36; --brand-soft:#e2efe6; --danger:#b3352b; --danger-soft:#fbe7e4; --warn:#a5680f; --warn-soft:#faefdb;
+--radius:10px; --radius-lg:16px;
+--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+* { box-sizing:border-box; }
+body { margin:0; font-family:var(--font); background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; }
+button { font-family:inherit; cursor:pointer; }
+input,select,textarea { font-family:inherit; }
+h1,h2,h3,p { margin:0; }
+.hidden { display:none !important; }
+#app { min-height:100vh; display:flex; flex-direction:column; }
+.topbar { display:flex; align-items:center; justify-content:space-between; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; gap:8px; }
+.brandmark { display:flex; align-items:center; gap:10px; }
+.logo { width:34px; height:34px; border-radius:9px; background:var(--brand); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; }
+.shopname { font-weight:700; font-size:16px; }
+.userchip { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--ink-soft); }
+.role { background:var(--brand-soft); color:var(--brand-dark); padding:3px 9px; border-radius:20px; font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.03em; }
+.btn { border:1px solid var(--line-strong); background:var(--card); color:var(--ink); padding:9px 14px; border-radius:var(--radius); font-size:13px; font-weight:600; transition:.12s; }
+.btn:hover { background:var(--bg); }
+.btn:active { transform:scale(.98); }
+.btn-primary { background:var(--brand); border-color:var(--brand); color:#fff; }
+.btn-primary:hover { background:var(--brand-dark); }
+.btn-danger { background:var(--danger); border-color:var(--danger); color:#fff; }
+.btn-danger:hover { background:var(--danger-soft); color:var(--danger); }
+.btn-warning { background:var(--warn); border-color:var(--warn); color:#fff; }
+.btn-warning:hover { background:var(--warn-soft); color:var(--warn); }
+.btn-ghost { border-color:transparent; background:transparent; }
+.btn-sm { padding:6px 10px; font-size:12px; }
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+.tabs { display:flex; gap:4px; padding:0 20px; background:var(--card); border-bottom:1px solid var(--line); overflow-x:auto; }
+.tab { padding:12px 14px; font-size:13px; font-weight:600; color:var(--ink-mute); border-bottom:2px solid transparent; white-space:nowrap; cursor:pointer; }
+.tab.active { color:var(--brand-dark); border-bottom-color:var(--brand); }
+.tab:hover { color:var(--ink); }
+main { flex:1; padding:20px; max-width:1200px; width:100%; margin:0 auto; }
+.head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius-lg); padding:18px; margin-bottom:16px; }
+.grid2 { display:grid; grid-template-columns:1.6fr 1fr; gap:16px; }
+@media (max-width:820px) { .grid2 { grid-template-columns:1fr; } }
+input[type=text],input[type=number],input[type=password],input[type=date],select { width:100%; height:38px; border:1px solid var(--line-strong); border-radius:var(--radius); padding:0 12px; font-size:14px; background:#fff; color:var(--ink); }
+input:focus,select:focus { outline:2px solid var(--brand); outline-offset:1px; }
+label { font-size:12px; color:var(--ink-soft); font-weight:600; display:block; margin-bottom:5px; }
+.field { margin-bottom:12px; }
+.row { display:flex; gap:10px; }
+.row > * { flex:1; }
+.productgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+.ptile { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:12px; text-align:left; width:100%; }
+.ptile:hover { border-color:var(--brand); background:var(--brand-soft); }
+.ptile .pname { font-weight:600; font-size:13.5px; margin-bottom:4px; }
+.ptile .pprice { font-size:12.5px; color:var(--ink-soft); }
+.cartline { display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:7px 0; border-bottom:1px solid var(--line); gap:8px; }
+.cartline .qty { display:flex; align-items:center; gap:6px; }
+.cartline .qty button { width:22px; height:22px; border-radius:6px; border:1px solid var(--line-strong); background:#fff; font-size:13px; line-height:1; }
+.cartline .qty input { width:54px; height:26px; text-align:center; padding:0; }
+.xbtn { border:none; background:none; color:var(--ink-mute); font-size:16px; padding:0 4px; }
+.xbtn:hover { color:var(--danger); }
+table.plain { width:100%; border-collapse:collapse; font-size:13px; }
+table.plain th { text-align:left; color:var(--ink-mute); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.03em; padding:8px 10px; border-bottom:1px solid var(--line); }
+table.plain td { padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+table.plain tr:last-child td { border-bottom:none; }
+table.plain tr:hover td { background:var(--bg); }
+.tablewrap { overflow-x:auto; }
+.badge { display:inline-block; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:700; background:var(--bg); color:var(--ink-soft); border:1px solid var(--line); }
+.metric { background:var(--bg); border-radius:var(--radius); padding:14px 16px; }
+.metric .lbl { font-size:12px; color:var(--ink-mute); font-weight:600; margin-bottom:4px; }
+.metric .val { font-size:21px; font-weight:700; }
+.metric.hl { background:var(--brand-soft); }
+.metric.hl .val { color:var(--brand-dark); }
+.metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }
+.loginwrap { min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(160deg,var(--brand-dark),var(--brand)); padding:20px; }
+.loginbox { background:#fff; border-radius:20px; padding:32px; width:100%; max-width:380px; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+.loginbox .logo { width:56px; height:56px; border-radius:16px; font-size:22px; margin:0 auto 14px; }
+.loginbox h2 { text-align:center; margin-bottom:2px; }
+.loginbox .sub { text-align:center; color:var(--ink-mute); font-size:13px; margin-bottom:22px; }
+.linklike { background:none; border:none; color:var(--brand-dark); font-size:13px; font-weight:600; text-decoration:underline; padding:4px; }
+.errtext { color:var(--danger); font-size:12.5px; margin-top:6px; }
+.modalbg { position:fixed; inset:0; background:rgba(20,25,20,.5); display:flex; align-items:center; justify-content:center; z-index:100; padding:16px; }
+.modal { background:#fff; border-radius:16px; padding:22px; width:100%; max-width:500px; max-height:90vh; overflow:auto; }
+.modal h3 { margin-bottom:14px; }
+.modalactions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; flex-wrap:wrap; }
+.toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; border-radius:10px; font-size:13.5px; z-index:200; max-width:90%; }
+.empty { text-align:center; padding:36px 20px; color:var(--ink-mute); }
+.searchbar { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; align-items:center; }
+.note { font-size:12.5px; color:var(--ink-soft); }
+.box { background:var(--bg); border-radius:10px; padding:14px; margin-bottom:14px; }
+.line { display:flex; justify-content:space-between; font-size:13px; padding:4px 0; gap:8px; }
+.tierswitch { display:inline-flex; border:1px solid var(--line-strong); border-radius:20px; overflow:hidden; }
+.tierswitch button { border:0; background:#fff; padding:7px 16px; font-size:12px; font-weight:700; color:var(--ink-soft); }
+.tierswitch button.on { background:var(--brand); color:#fff; }
+.pos { color:var(--brand-dark); font-weight:700; }
+.neg { color:var(--danger); font-weight:700; }
+#receiptPrint { display:none; }
+@media print { body * { visibility:hidden; } #receiptPrint, #receiptPrint * { visibility:visible; } #receiptPrint { position:absolute; top:0; left:0; width:100%; display:block !important; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+<div id="receiptPrint"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAb7AftdKmjmu8ToghrjVmO63LNyWeqifU",
+  authDomain: "factory-4d1f1.firebaseapp.com",
+  projectId: "factory-4d1f1",
+  storageBucket: "factory-4d1f1.firebasestorage.app",
+  messagingSenderId: "900657356963",
+  appId: "1:900657356963:web:fbc1dd10142a56ecc69f16",
+  measurementId: "G-JZ6CGWQR7T"
+};
+const CONFIG_OK = !!firebaseConfig.apiKey && String(firebaseConfig.apiKey).indexOf('PASTE') !== 0;
+
+let fauth, fdb, FV;
+if (CONFIG_OK) {
+  firebase.initializeApp(firebaseConfig);
+  fauth = firebase.auth();
+  fdb = firebase.firestore();
+  try { fdb.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (e) {}
+  fauth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
+  FV = firebase.firestore.FieldValue;
+}
+
+const EMAIL_SUFFIX = '@factory-pos.app';
+const TIERS = ['retail', 'wholesale', 'installer'];
+const TIER_LABEL = { retail: 'Retail', wholesale: 'Wholesale', installer: 'Installer' };
+const TIER_FIELD = { retail: 'retailPrice', wholesale: 'wholesalePrice', installer: 'installerPrice' };
+const CURRENCIES = { NGN: '\u20a6', USD: '$', EUR: '\u20ac', GBP: '\u00a3', GHS: '\u20b5', KES: 'KSh ', ZAR: 'R ', XOF: 'CFA ', XAF: 'FCFA ', CAD: 'CA$', INR: '\u20b9', AED: 'AED ' };
+const ROUND_TO = 50;
+
+const $ = function (id) { return document.getElementById(id); };
+const N = function (v) { return Number(v) || 0; };
+const r2 = function (v) { return Math.round(N(v) * 100) / 100; };
+const esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function newId() { return Date.now() * 1000 + Math.floor(Math.random() * 1000); }
+function clone(v) { return v === undefined ? v : JSON.parse(JSON.stringify(v)); }
+function toEmail(u) { return String(u).trim().toLowerCase() + EMAIL_SUFFIX; }
+function validUsername(u) { return /^[a-z0-9._-]{3,30}$/.test(u); }
+
+let CUR = '\u20a6';
+function fmt(n) { return CUR + N(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
+function fmtDate(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+function fmtDateShort(ts) { return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+let state = {
+  user: null, view: 'checkout', cart: [], tier: 'retail', buyer: '', busy: false,
+  repRange: 'month', repStart: null, repEnd: null, repSearch: '',
+  actRange: 'week', actStart: null, actEnd: null, actSearch: '',
+  prodSearch: ''
+};
+
+/* ---------- data layer ---------- */
+const cache = { products: new Map(), settings: new Map() };
+let unsubs = [];
+let liveTimer = null;
+
+function stopListeners() {
+  unsubs.forEach(function (u) { try { u(); } catch (e) {} });
+  unsubs = [];
+  cache.products.clear(); cache.settings.clear();
+}
+function startListeners() {
+  stopListeners();
+  const waits = ['products', 'settings'].map(function (store) {
+    return new Promise(function (resolve) {
+      let first = true;
+      const un = fdb.collection(store).onSnapshot(function (snap) {
+        snap.docChanges().forEach(function (ch) {
+          if (ch.type === 'removed') cache[store].delete(ch.doc.id);
+          else cache[store].set(ch.doc.id, ch.doc.data());
+        });
+        if (first) { first = false; resolve(); } else scheduleLive(store);
+      }, function (err) { console.error('Listener error on ' + store, err); if (first) { first = false; resolve(); } });
+      unsubs.push(un);
+    });
+  });
+  return Promise.race([Promise.all(waits), sleep(15000)]);
+}
+function scheduleLive(store) {
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(function () {
+    if (!state.user) return;
+    try {
+      const modalOpen = $('modalRoot') && $('modalRoot').innerHTML.trim() !== '';
+      if (store === 'products' && !modalOpen) {
+        if (state.view === 'checkout') renderProductGrid();
+        if (state.view === 'products') renderProductList();
+      }
+      if (store === 'settings' && state.view === 'factory') renderLedgerMetrics();
+    } catch (e) {}
+  }, 400);
+}
+
+function friendlyError(e) {
+  const code = (e && e.code) || '';
+  const msg = (e && e.message) || String(e);
+  if (code === 'permission-denied') return "You don't have permission to do that.";
+  if (code === 'unavailable' || /offline|network/i.test(msg)) return 'No connection. Check your internet and try again.';
+  return msg;
+}
+function reportErr(e) { console.error(e); try { toast(friendlyError(e), 5000); } catch (x) {} }
+function settle(w) {
+  return new Promise(function (resolve, reject) {
+    let finished = false;
+    const timer = setTimeout(function () { if (!finished) { finished = true; resolve(); } }, 4000);
+    w.then(function () { if (!finished) { finished = true; clearTimeout(timer); } resolve(); },
+      function (e) { if (!finished) { finished = true; clearTimeout(timer); reject(e); } else { reportErr(e); } });
+  });
+}
+async function put(store, val) {
+  let key = store === 'settings' ? val.key : val.id;
+  if (key === undefined || key === null) { key = newId(); val.id = key; }
+  const id = String(key);
+  const w = fdb.collection(store).doc(id).set(clone(val));
+  if (cache[store]) cache[store].set(id, clone(val));
+  await settle(w);
+  return key;
+}
+async function del(store, key) {
+  const id = String(key);
+  if (cache[store]) cache[store].delete(id);
+  await settle(fdb.collection(store).doc(id).delete());
+}
+function getSetting(key, fallback) {
+  const row = cache.settings.get(String(key));
+  return row && row.value !== undefined ? row.value : fallback;
+}
+async function setSetting(key, value) {
+  await put('settings', { key: key, value: value });
+  if (key === 'shopName') publishPublic({ shopName: String(value || '').slice(0, 80) });
+}
+function publishPublic(obj) {
+  try { if (obj.shopName !== undefined) localStorage.setItem('shopName', obj.shopName); } catch (e) {}
+  fdb.doc('meta/public').set(Object.assign({}, obj, { updatedAt: Date.now() }), { merge: true }).catch(function () {});
+}
+function getProd(id) { return cache.products.get(String(id)); }
+function allProducts() { return Array.from(cache.products.values()).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }); }
+function symbolFor(code) { return CURRENCIES[code] || (code + ' '); }
+
+async function logActivity(action, detail) {
+  try {
+    await put('activity', { action: action, detail: detail, by: state.user ? state.user.name : 'System', role: state.user ? state.user.role : '', ts: Date.now() });
+  } catch (e) { console.error(e); }
+}
+
+/* ---------- UI helpers ---------- */
+function toast(msg, duration) {
+  const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = msg;
+  $('toastRoot').appendChild(el);
+  setTimeout(function () { el.remove(); }, duration || 2600);
+}
+function modal(html) {
+  $('modalRoot').innerHTML = '<div class="modalbg" id="modalBg"><div class="modal">' + html + '</div></div>';
+  $('modalBg').addEventListener('click', function (e) { if (e.target.id === 'modalBg') closeModal(); });
+}
+function closeModal() { $('modalRoot').innerHTML = ''; }
+function askConfirm(title, htmlText, label, cb, danger) {
+  modal('<h3>' + esc(title) + '</h3><p class="note" style="margin-bottom:6px;">' + htmlText + '</p>' +
+    '<div class="modalactions"><button class="btn" onclick="closeModal()">Cancel</button>' +
+    '<button class="btn ' + (danger === false ? 'btn-primary' : 'btn-danger') + '" id="askYes">' + esc(label) + '</button></div>');
+  $('askYes').onclick = async function () {
+    $('askYes').disabled = true;
+    try { await cb(); } catch (e) { reportErr(e); closeModal(); }
+  };
+}
+function tierBadge(t) { return ' <span class="badge">' + esc(TIER_LABEL[t] || 'Retail') + '</span>'; }
+function metric(label, val, hl) { return '<div class="metric' + (hl ? ' hl' : '') + '"><div class="lbl">' + label + '</div><div class="val">' + val + '</div></div>'; }
+
+/* ---------- pricing helpers ---------- */
+function tierPrice(p, tier) { return N(p[TIER_FIELD[tier]]); }
+function hasTierPrice(p, tier) { return tierPrice(p, tier) > 0; }
+function saleCost(s) { return s.costTotal !== undefined ? N(s.costTotal) : s.items.reduce(function (a, i) { return a + N(i.cost) * N(i.qty); }, 0); }
+function saleProfit(s) { return N(s.total) - saleCost(s); }
+function saleUnits(s) { return s.items.reduce(function (a, i) { return a + N(i.qty); }, 0); }
+function itemsText(items) { return items.map(function (i) { return i.name + ' x' + i.qty; }).join(', '); }
+
+const PRICE_FIELDS = [
+  { key: 'retailPrice', tier: 'retail', setting: 'markupRetail', input: 'pfRetail', setInput: 'stMkRetail', label: 'Retail' },
+  { key: 'wholesalePrice', tier: 'wholesale', setting: 'markupWholesale', input: 'pfWholesale', setInput: 'stMkWholesale', label: 'Wholesale' },
+  { key: 'installerPrice', tier: 'installer', setting: 'markupInstaller', input: 'pfInstaller', setInput: 'stMkInstaller', label: 'Installer' }
+];
+function getMarkups() { const m = {}; PRICE_FIELDS.forEach(function (f) { m[f.key] = getSetting(f.setting, ''); }); return m; }
+function markupPrice(cost, pct) { const exact = Math.round(cost * (100 + Number(pct))) / 100; return Math.ceil(exact / ROUND_TO) * ROUND_TO; }
+function pricesFromCost(cost, markups) {
+  const out = {};
+  if (!(cost > 0)) return out;
+  PRICE_FIELDS.forEach(function (f) { if (markups[f.key] !== '' && markups[f.key] != null) out[f.key] = markupPrice(cost, markups[f.key]); });
+  return out;
+}
+
+/* ---------- ledger (profit the factory holds for the shop) ---------- */
+function ledgerNow() {
+  const r = cache.settings.get('ledger') || {};
+  return { sent: N(r.sent), cost: N(r.cost), profit: N(r.profit), used: N(r.used), count: N(r.count), units: N(r.units) };
+}
+async function rebuildLedger() {
+  const sales = await fdb.collection('sales').get();
+  const used = await fdb.collection('profitUsed').get();
+  const L = { key: 'ledger', sent: 0, cost: 0, profit: 0, used: 0, count: 0, units: 0 };
+  sales.forEach(function (d) { const s = d.data(); L.sent += N(s.total); L.cost += saleCost(s); L.profit += saleProfit(s); L.count += 1; L.units += saleUnits(s); });
+  used.forEach(function (d) { L.used += N(d.data().amount); });
+  ['sent', 'cost', 'profit', 'used'].forEach(function (k) { L[k] = r2(L[k]); });
+  await fdb.collection('settings').doc('ledger').set(L);
+  cache.settings.set('ledger', L);
+  return L;
+}
+
+/* =====================================================================
+   BOOT / LOGIN
+   ===================================================================== */
+async function boot() {
+  stopListeners();
+  state.user = null;
+  $('app').innerHTML = '<div class="loginwrap"><div class="loginbox"><div class="logo">F</div><p class="sub">Loading...</p></div></div>';
+  const user = await new Promise(function (res) { const un = fauth.onAuthStateChanged(function (u) { un(); res(u); }); });
+  if (user) { if (await enterApp(true)) return; }
+  let stage = 'login';
+  try { const s = await fdb.doc('meta/setup').get(); if (!s.exists) stage = 'createAdmin'; } catch (e) {}
+  renderLogin(stage);
+}
+async function enterApp(silent) {
+  const u = fauth.currentUser;
+  if (!u) return false;
+  let snap;
+  try { snap = await fdb.doc('roles/' + u.uid).get(); } catch (e) { if (!silent) toast(friendlyError(e)); return false; }
+  if (!snap.exists || snap.data().active === false) {
+    await fauth.signOut();
+    toast('This account is not active. Ask an admin for help.', 5000);
+    return false;
+  }
+  const r = snap.data();
+  await startListeners();
+  unsubs.push(fdb.doc('roles/' + u.uid).onSnapshot(function (s) {
+    if (s.exists && s.data().active === false) { toast('Your account was deactivated.', 5000); forceLogout(); }
+  }, function () {}));
+  state.user = { id: r.userId, name: r.name, role: r.role };
+  state.view = 'checkout'; state.cart = []; state.tier = 'retail'; state.buyer = '';
+  CUR = symbolFor(getSetting('currency', 'NGN'));
+  if (r.role === 'admin') { const sn = getSetting('shopName', ''); if (sn) publishPublic({ shopName: sn }); }
+  logActivity('login', r.name + ' logged in');
+  renderApp();
+  return true;
+}
+async function forceLogout() {
+  state.user = null; state.cart = [];
+  try { await fauth.signOut(); } catch (e) {}
+  boot();
+}
+async function logout() {
+  try { await logActivity('logout', state.user.name + ' logged out'); } catch (e) {}
+  state.user = null; state.cart = []; state.tier = 'retail'; state.buyer = ''; state.view = 'checkout';
+  stopListeners();
+  try { await fauth.signOut(); } catch (e) {}
+  boot();
+}
+function authMsg(e) {
+  const c = (e && e.code) || '';
+  if (/invalid-credential|wrong-password|user-not-found|invalid-login|invalid-email/.test(c)) return 'Incorrect username or password.';
+  if (c === 'auth/too-many-requests') return 'Too many attempts. Wait a few minutes and try again.';
+  if (c === 'auth/network-request-failed') return 'No internet connection.';
+  if (c === 'auth/email-already-in-use') return 'That username is already taken (or was used before). Choose another.';
+  if (c === 'auth/weak-password') return 'Password must be at least 6 characters.';
+  if (c === 'auth/requires-recent-login') return 'Please log out and log in again, then retry.';
+  return friendlyError(e);
+}
+function renderLogin(stage) {
+  const app = $('app');
+  if (stage === 'createAdmin') {
+    app.innerHTML = '<div class="loginwrap"><div class="loginbox"><div class="logo">F</div>' +
+      '<h2>Create admin account</h2><p class="sub">First account for this shop. It has full access.</p>' +
+      '<div class="field"><label>Shop name</label><input type="text" id="setupShopName" placeholder="e.g. Chidinma General Store"></div>' +
+      '<div class="field"><label>Your full name</label><input type="text" id="setupName"></div>' +
+      '<div class="field"><label>Username</label><input type="text" id="setupUsername" placeholder="Letters and numbers, no spaces" autocomplete="username" autocapitalize="none"></div>' +
+      '<div class="field"><label>Password</label><input type="password" id="setupPin" placeholder="At least 6 characters" autocomplete="new-password"></div>' +
+      '<div class="field"><label>Confirm password</label><input type="password" id="setupPin2" autocomplete="new-password"></div>' +
+      '<div id="setupErr" class="errtext"></div>' +
+      '<button class="btn btn-primary" id="btnCreateFirstAdmin" style="width:100%; margin-top:6px;" onclick="createFirstAdmin()">Create account</button></div></div>';
+    return;
+  }
+  app.innerHTML = '<div class="loginwrap"><div class="loginbox"><div class="logo">' + esc((localStorage.getItem('shopName') || 'F').charAt(0).toUpperCase()) + '</div>' +
+    '<h2 id="loginShopName">' + esc(localStorage.getItem('shopName') || 'Factory POS') + '</h2><p class="sub">Log in to continue</p>' +
+    '<div class="field"><label>Username</label><input type="text" id="loginUsername" autocomplete="username" autocapitalize="none"></div>' +
+    '<div class="field"><label>Password</label><input type="password" id="loginPin" autocomplete="current-password"></div>' +
+    '<div id="loginErr" class="errtext"></div>' +
+    '<button class="btn btn-primary" id="btnLogin" style="width:100%; margin-top:4px;" onclick="attemptLogin()">Log in</button>' +
+    '<div style="text-align:center; margin-top:14px;"><button class="linklike" onclick="toast(\'Ask an admin to create a new account for you in Users.\', 5000)">Forgot password?</button></div></div></div>';
+  loadLoginMeta();
+  $('loginPin').addEventListener('keydown', function (e) { if (e.key === 'Enter') attemptLogin(); });
+  $('loginUsername').focus();
+}
+async function loadLoginMeta() {
+  try {
+    const snap = await fdb.doc('meta/public').get();
+    if (snap.exists && snap.data().shopName) {
+      const name = String(snap.data().shopName);
+      try { localStorage.setItem('shopName', name); } catch (e) {}
+      if ($('loginShopName')) $('loginShopName').textContent = name;
+      document.title = name;
+    }
+  } catch (e) {}
+}
+async function attemptLogin() {
+  const errEl = $('loginErr'), btn = $('btnLogin');
+  const username = $('loginUsername').value.trim().toLowerCase();
+  const pw = $('loginPin').value;
+  if (!username || !pw) { errEl.textContent = 'Enter your username and password.'; return; }
+  errEl.textContent = ''; if (btn) btn.disabled = true;
+  try { await fauth.signInWithEmailAndPassword(toEmail(username), pw); }
+  catch (e) { errEl.textContent = authMsg(e); if (btn) btn.disabled = false; return; }
+  const ok = await enterApp(false);
+  if (!ok) { const b = $('btnLogin'); if (b) b.disabled = false; }
+}
+async function createFirstAdmin() {
+  const btn = $('btnCreateFirstAdmin'), err = $('setupErr');
+  const resetBtn = function () { if (btn) btn.disabled = false; };
+  if (btn) btn.disabled = true;
+  const shopName = $('setupShopName').value.trim() || 'My Shop';
+  const name = $('setupName').value.trim();
+  const username = $('setupUsername').value.trim().toLowerCase();
+  const pw1 = $('setupPin').value, pw2 = $('setupPin2').value;
+  if (!name) { err.textContent = 'Enter your full name.'; resetBtn(); return; }
+  if (!validUsername(username)) { err.textContent = 'Username: 3-30 letters, numbers, dot, dash or underscore. No spaces.'; resetBtn(); return; }
+  if (pw1.length < 6) { err.textContent = 'Password must be at least 6 characters.'; resetBtn(); return; }
+  if (pw1 !== pw2) { err.textContent = "Passwords don't match."; resetBtn(); return; }
+  let cred;
+  try { cred = await fauth.createUserWithEmailAndPassword(toEmail(username), pw1); }
+  catch (e) { err.textContent = authMsg(e); resetBtn(); return; }
+  const uid = cred.user.uid, id = newId();
+  try {
+    const b = fdb.batch();
+    b.set(fdb.doc('roles/' + uid), { uid: uid, role: 'admin', active: true, userId: id, name: name, username: username });
+    b.set(fdb.doc('meta/setup'), { done: true, at: Date.now() });
+    await b.commit();
+  } catch (e) {
+    try { await fauth.signOut(); } catch (x) {}
+    err.textContent = 'This shop was already set up. Go back and log in.';
+    resetBtn(); setTimeout(boot, 2500); return;
+  }
+  await startListeners();
+  await put('users', { id: id, name: name, username: username, uid: uid, role: 'admin', active: true, isFirstAdmin: true });
+  await setSetting('shopName', shopName);
+  await setSetting('currency', 'NGN');
+  await setSetting('receiptFooter', 'Thank you for your patronage');
+  state.user = { id: id, name: name, role: 'admin' };
+  await logActivity('setup', name + ' created the first admin account');
+  CUR = symbolFor(getSetting('currency', 'NGN'));
+  renderApp();
+}
+
+/* =====================================================================
+   APP SHELL
+   ===================================================================== */
+function tabsForRole(role) {
+  const t = [{ id: 'checkout', label: 'Checkout' }, { id: 'products', label: 'Products' }, { id: 'reports', label: 'Reports' }, { id: 'factory', label: 'Factory account' }, { id: 'backup', label: 'Backup' }];
+  if (role === 'admin') { t.push({ id: 'users', label: 'Users' }); t.push({ id: 'settings', label: 'Settings' }); t.push({ id: 'activity', label: 'Activity log' }); }
+  return t;
+}
+function renderApp() {
+  const shopName = getSetting('shopName', 'Factory POS');
+  document.title = shopName;
+  const tabs = tabsForRole(state.user.role);
+  $('app').innerHTML =
+    '<div class="topbar"><div class="brandmark"><div class="logo">' + esc(shopName.charAt(0).toUpperCase()) + '</div><div class="shopname">' + esc(shopName) + '</div></div>' +
+    '<div class="userchip"><span>' + esc(state.user.name) + '</span><span class="role">' + esc(state.user.role) + '</span>' +
+    '<button class="btn btn-ghost btn-sm" onclick="openMyAccount()">My account</button><button class="btn btn-sm" onclick="logout()">Log out</button></div></div>' +
+    '<div class="tabs">' + tabs.map(function (t) { return '<div class="tab" data-tab="' + t.id + '" onclick="switchView(\'' + t.id + '\')">' + t.label + '</div>'; }).join('') + '</div>' +
+    '<main id="mainArea"></main>';
+  switchView('checkout');
+  const lb = N(getSetting('lastBackup', 0));
+  if (Date.now() - lb > 7 * 86400000) toast('Reminder: no backup in the last 7 days. Export one from the Backup tab.', 7000);
+}
+const viewRenderers = {};
+function switchView(id) {
+  const allowed = tabsForRole(state.user.role).map(function (t) { return t.id; });
+  if (allowed.indexOf(id) < 0) id = 'checkout';
+  state.view = id;
+  document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === id); });
+  detachScanner();
+  if (viewRenderers[id]) viewRenderers[id]();
+}
+let scannerBuffer = '', scannerTimer = null, scannerHandler = null;
+function attachScanner(onScan) {
+  detachScanner();
+  scannerHandler = function (e) {
+    if ($('modalRoot').innerHTML.trim() !== '') return;
+    if (e.key === 'Enter') { if (scannerBuffer.length >= 3) onScan(scannerBuffer); scannerBuffer = ''; return; }
+    if (/^[0-9]$/.test(e.key)) { scannerBuffer += e.key; clearTimeout(scannerTimer); scannerTimer = setTimeout(function () { scannerBuffer = ''; }, 300); }
+  };
+  document.addEventListener('keydown', scannerHandler);
+}
+function detachScanner() { if (scannerHandler) document.removeEventListener('keydown', scannerHandler); scannerHandler = null; scannerBuffer = ''; }
+
+function openMyAccount() {
+  modal('<h3>My account</h3><p class="note" style="margin-bottom:10px;">' + esc(state.user.name) + ' &middot; ' + esc(state.user.role) + '</p>' +
+    '<div class="field"><label>Current password</label><input type="password" id="curPin" autocomplete="current-password"></div>' +
+    '<div class="field"><label>New password (6+ characters)</label><input type="password" id="newPin1" autocomplete="new-password"></div>' +
+    '<div class="field"><label>Confirm new password</label><input type="password" id="newPin2" autocomplete="new-password"></div>' +
+    '<div id="pinChangeErr" class="errtext"></div>' +
+    '<div class="modalactions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="changeSelfPin()">Update password</button></div>');
+}
+async function changeSelfPin() {
+  const cur = $('curPin').value, n1 = $('newPin1').value, n2 = $('newPin2').value, err = $('pinChangeErr');
+  if (!cur) { err.textContent = 'Enter your current password.'; return; }
+  if (n1.length < 6) { err.textContent = 'New password must be at least 6 characters.'; return; }
+  if (n1 !== n2) { err.textContent = "Passwords don't match."; return; }
+  try {
+    const u = fauth.currentUser;
+    await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, cur));
+    await u.updatePassword(n1);
+  } catch (e) { err.textContent = authMsg(e); return; }
+  closeModal(); toast('Password updated.');
+}
+
+/* =====================================================================
+   CHECKOUT
+   ===================================================================== */
+viewRenderers.checkout = function () {
+  $('mainArea').innerHTML =
+    '<div class="head"><h2>Checkout</h2><div class="tierswitch" id="tierSwitch"></div></div>' +
+    '<div class="grid2"><div>' +
+    '<div class="searchbar"><input type="text" id="coSearch" placeholder="Search product or scan barcode" oninput="renderProductGrid()"></div>' +
+    '<div class="productgrid" id="productGrid"></div></div>' +
+    '<div class="card" style="height:fit-content;">' +
+    '<div class="field"><label>Buyer (optional)</label><input type="text" id="coBuyer" placeholder="Name of buyer or company" value="' + esc(state.buyer) + '" oninput="state.buyer=this.value"></div>' +
+    '<div id="cartLines"></div><div id="cartTotals" style="margin:12px 0;"></div>' +
+    '<button class="btn btn-primary" style="width:100%;" onclick="reviewSale()">Complete sale</button></div></div>';
+  renderTierSwitch(); renderProductGrid(); renderCart();
+  $('coSearch').focus();
+  attachScanner(function (code) {
+    const p = allProducts().find(function (x) { return x.barcode === code || (x.sku && x.sku === code); });
+    if (!p) { toast('No product found for that barcode.'); return; }
+    addToCart(p.id);
+  });
+};
+function renderTierSwitch() {
+  const el = $('tierSwitch');
+  if (!el) return;
+  el.innerHTML = TIERS.map(function (t) { return '<button class="' + (state.tier === t ? 'on' : '') + '" onclick="setTier(\'' + t + '\')">' + TIER_LABEL[t] + '</button>'; }).join('');
+}
+function setTier(t) {
+  if (t === state.tier) return;
+  const newCart = [];
+  for (const l of state.cart) {
+    const p = getProd(l.productId);
+    if (!p || !hasTierPrice(p, t)) { toast((p ? p.name : l.name) + ' has no ' + t + ' price. Add it in Products first.', 5000); return; }
+    newCart.push(Object.assign({}, l, { price: tierPrice(p, t) }));
+  }
+  state.cart = newCart; state.tier = t;
+  renderTierSwitch(); renderProductGrid(); renderCart();
+}
+function renderProductGrid() {
+  const grid = $('productGrid');
+  if (!grid) return;
+  const q = ($('coSearch') ? $('coSearch').value : '').toLowerCase();
+  const list = allProducts().filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) >= 0 || (p.sku && p.sku.toLowerCase().indexOf(q) >= 0) || (p.barcode && p.barcode.indexOf(q) >= 0); });
+  if (!list.length) { grid.innerHTML = '<div class="empty">No products found.</div>'; return; }
+  grid.innerHTML = list.map(function (p) {
+    const ok = hasTierPrice(p, state.tier);
+    return '<button class="ptile" onclick="addToCart(' + p.id + ')"><div class="pname">' + esc(p.name) + '</div>' +
+      '<div class="pprice">' + (ok ? fmt(tierPrice(p, state.tier)) : '<span style="color:var(--danger)">No ' + state.tier + ' price</span>') + '</div></button>';
+  }).join('');
+}
+function addToCart(productId) {
+  const p = getProd(productId);
+  if (!p) return;
+  if (!hasTierPrice(p, state.tier)) { toast(p.name + ' has no ' + state.tier + ' price. Add it in Products first.', 5000); return; }
+  if (!(N(p.costPrice) > 0)) { toast(p.name + ' has no factory (cost) price. Add it in Products first.', 5000); return; }
+  const line = state.cart.find(function (l) { return l.productId === p.id; });
+  if (line) line.qty += 1;
+  else state.cart.push({ productId: p.id, name: p.name, price: tierPrice(p, state.tier), cost: N(p.costPrice), qty: 1 });
+  renderCart();
+  const s = $('coSearch');
+  if (s) { s.value = ''; renderProductGrid(); s.focus(); }
+}
+function setQty(productId, v) {
+  const line = state.cart.find(function (l) { return l.productId === productId; });
+  if (!line) return;
+  const q = Math.floor(Number(v) || 0);
+  if (q <= 0) state.cart = state.cart.filter(function (l) { return l.productId !== productId; });
+  else line.qty = q;
+  renderCart();
+}
+function changeQty(productId, d) {
+  const line = state.cart.find(function (l) { return l.productId === productId; });
+  if (line) setQty(productId, line.qty + d);
+}
+function cartSums(lines) {
+  let total = 0, cost = 0, units = 0;
+  lines.forEach(function (l) { total += N(l.price) * N(l.qty); cost += N(l.cost) * N(l.qty); units += N(l.qty); });
+  return { total: r2(total), cost: r2(cost), profit: r2(total - cost), units: units };
+}
+function renderCart() {
+  const el = $('cartLines');
+  if (!el) return;
+  el.innerHTML = state.cart.length === 0 ? '<p class="note">Cart is empty.</p>' : state.cart.map(function (l) {
+    return '<div class="cartline"><span>' + esc(l.name) + '<div class="note">' + fmt(l.price) + ' each</div></span><div class="qty">' +
+      '<button onclick="changeQty(' + l.productId + ',-1)">&minus;</button>' +
+      '<input type="number" min="1" step="1" value="' + l.qty + '" onchange="setQty(' + l.productId + ', this.value)">' +
+      '<button onclick="changeQty(' + l.productId + ',1)">+</button>' +
+      '<span style="min-width:80px; text-align:right;">' + fmt(l.price * l.qty) + '</span>' +
+      '<button class="xbtn" onclick="setQty(' + l.productId + ',0)" title="Remove">&times;</button></div></div>';
+  }).join('');
+  const s = cartSums(state.cart);
+  $('cartTotals').innerHTML =
+    '<div class="line" style="font-size:17px; font-weight:700;"><span>Total (sent to factory)</span><span>' + fmt(s.total) + '</span></div>' +
+    '<div class="line"><span>Factory cost price</span><span>' + fmt(s.cost) + '</span></div>' +
+    '<div class="line"><span>Profit held by factory</span><span class="pos">' + fmt(s.profit) + '</span></div>' +
+    '<div class="line note"><span>Units</span><span>' + s.units + '</span></div>';
+}
+function reviewSale() {
+  if (state.cart.length === 0) { toast('Cart is empty.'); return; }
+  const bad = state.cart.find(function (l) { return !(N(l.price) > 0) || !(N(l.cost) > 0); });
+  if (bad) { toast(bad.name + ' has a missing price or cost price.', 5000); return; }
+  const s = cartSums(state.cart);
+  modal('<h3>Confirm sale' + tierBadge(state.tier) + '</h3>' +
+    (state.buyer.trim() ? '<p class="note" style="margin-bottom:8px;">Buyer: <strong>' + esc(state.buyer.trim()) + '</strong></p>' : '') +
+    '<div class="box">' + state.cart.map(function (l) {
+      return '<div class="line" style="border-bottom:1px solid var(--line);"><span>' + esc(l.name) + '</span><span class="note">x' + l.qty + '</span><span style="font-weight:600;">' + fmt(l.price * l.qty) + '</span></div>';
+    }).join('') +
+    '<div class="line" style="font-weight:700; font-size:16px; margin-top:6px;"><span>Total sent to factory</span><span>' + fmt(s.total) + '</span></div>' +
+    '<div class="line"><span>Factory cost price</span><span>' + fmt(s.cost) + '</span></div>' +
+    '<div class="line"><span>Profit held by factory</span><span class="pos">' + fmt(s.profit) + '</span></div></div>' +
+    '<div class="modalactions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" id="btnConfirmSale" onclick="confirmSale()">Confirm sale</button></div>');
+}
+function seqKey(prefix) {
+  const d = new Date();
+  const ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  return { ymd: ymd, key: 'seq_' + prefix + ymd };
+}
+async function createSale(lines, tier, buyer) {
+  const docId = newId();
+  const sk = seqKey('R');
+  const seqRef = fdb.collection('settings').doc(sk.key);
+  const ledRef = fdb.collection('settings').doc('ledger');
+  const items = lines.map(function (l) { return { productId: l.productId, name: l.name, price: N(l.price), cost: N(l.cost), priceTier: tier, qty: N(l.qty) }; });
+  const sums = cartSums(items);
+  const out = await fdb.runTransaction(async function (t) {
+    const s = await t.get(seqRef);
+    const n = (s.exists ? N(s.data().value) : 0) + 1;
+    const number = 'R-' + sk.ymd + '-' + String(n).padStart(4, '0');
+    const doc = { id: docId, receiptNumber: number, items: items, total: sums.total, costTotal: sums.cost, profit: sums.profit, units: sums.units,
+      priceTier: tier, buyer: buyer || null, status: 'completed', processedBy: state.user.name, role: state.user.role, ts: Date.now() };
+    t.set(seqRef, { key: sk.key, value: n });
+    t.set(fdb.collection('sales').doc(String(docId)), doc);
+    t.set(ledRef, { key: 'ledger', sent: FV.increment(sums.total), cost: FV.increment(sums.cost), profit: FV.increment(sums.profit), count: FV.increment(1), units: FV.increment(sums.units) }, { merge: true });
+    return doc;
+  });
+  return out;
+}
+async function confirmSale() {
+  if (state.busy) return;
+  state.busy = true;
+  const btn = $('btnConfirmSale'); if (btn) btn.disabled = true;
+  const tier = state.tier;
+  const lines = state.cart.map(function (l) { const p = getProd(l.productId); return Object.assign({}, l, { cost: p ? N(p.costPrice) : N(l.cost) }); });
+  let sale;
+  try { sale = await createSale(lines, tier, state.buyer.trim()); }
+  catch (e) { state.busy = false; closeModal(); toast(/offline|network|unavailable/i.test((e && e.message) || '') ? 'No internet connection. Nothing was saved. Try again when you are online.' : friendlyError(e), 6000); return; }
+  state.busy = false;
+  await logActivity('sale', state.user.name + ' recorded sale #' + sale.receiptNumber + ' (' + tier + ') for ' + fmt(sale.total) + ', cost ' + fmt(sale.costTotal) + ', profit ' + fmt(sale.profit));
+  state.cart = []; state.tier = 'retail'; state.buyer = '';
+  const b = $('coBuyer'); if (b) b.value = '';
+  renderTierSwitch(); renderCart(); renderProductGrid();
+  showSaleSummary(sale);
+}
+function showSaleSummary(sale) {
+  modal('<h3>Sale recorded</h3><div class="box"><div class="note" style="margin-bottom:6px;">Receipt ' + esc(sale.receiptNumber) + tierBadge(sale.priceTier) + (sale.buyer ? ' &middot; ' + esc(sale.buyer) : '') + '</div>' +
+    sale.items.map(function (it) { return '<div class="line"><span>' + esc(it.name) + ' x' + it.qty + '</span><span>' + fmt(it.price * it.qty) + '</span></div>'; }).join('') +
+    '<div class="line" style="font-weight:700; border-top:1px solid var(--line); margin-top:6px; padding-top:6px;"><span>Sent to factory</span><span>' + fmt(sale.total) + '</span></div>' +
+    '<div class="line"><span>Factory cost price</span><span>' + fmt(sale.costTotal) + '</span></div>' +
+    '<div class="line"><span>Profit held by factory</span><span class="pos">' + fmt(sale.profit) + '</span></div></div>' +
+    '<div class="modalactions"><button class="btn" onclick="closeModal()">Close</button><button class="btn btn-primary" onclick="printReceipt(' + sale.id + ')">Print receipt</button></div>');
+  lastReport.extra = sale;
+}
+async function printReceipt(saleId) {
+  let sale = (lastReport.extra && lastReport.extra.id === saleId) ? lastReport.extra : (lastReport.all || []).find(function (s) { return s.id === saleId; });
+  if (!sale) { const d = await fdb.collection('sales').doc(String(saleId)).get(); if (d.exists) sale = d.data(); }
+  if (!sale) return;
+  const addr = getSetting('shopAddress', ''), phone = getSetting('shopPhone', ''), footer = getSetting('receiptFooter', 'Thank you for your patronage');
+  $('receiptPrint').innerHTML =
+    '<div style="width:280px; font-family:var(--mono); padding:16px; margin:0 auto;"><div style="text-align:center; margin-bottom:10px;">' +
+    '<div style="font-weight:700;">' + esc(getSetting('shopName', 'Factory POS')) + '</div>' +
+    (addr ? '<div style="font-size:11px;">' + esc(addr) + '</div>' : '') + (phone ? '<div style="font-size:11px;">' + esc(phone) + '</div>' : '') + '</div>' +
+    '<div style="border-top:1px dashed #999; border-bottom:1px dashed #999; padding:6px 0; font-size:11px;">Receipt #: ' + esc(sale.receiptNumber || sale.id) + '<br>Date: ' + fmtDate(sale.ts) +
+    (sale.buyer ? '<br>Buyer: ' + esc(sale.buyer) : '') + '<br>Served by: ' + esc(sale.processedBy) + '</div>' +
+    '<table style="width:100%; font-size:11px; margin:8px 0;">' + sale.items.map(function (it) {
+      return '<tr><td>' + esc(it.name) + '</td><td style="text-align:center;">x' + it.qty + '</td><td style="text-align:right;">' + fmt(it.price * it.qty) + '</td></tr>';
+    }).join('') + '</table>' +
+    '<div style="border-top:1px dashed #999; padding-top:6px; font-weight:700; display:flex; justify-content:space-between;"><span>Total</span><span>' + fmt(sale.total) + '</span></div>' +
+    '<div style="text-align:center; font-size:11px; margin-top:10px;">' + esc(footer) + '</div></div>';
+  $('receiptPrint').style.display = 'block';
+  await sleep(150);
+  window.print();
+  closeModal();
+}
+window.addEventListener('afterprint', function () { const el = $('receiptPrint'); if (el) { el.innerHTML = ''; el.style.display = 'none'; } });
+
+/* =====================================================================
+   PRODUCTS
+   ===================================================================== */
+viewRenderers.products = function () {
+  $('mainArea').innerHTML =
+    '<div class="head"><h2>Products</h2><div style="display:flex; gap:8px; flex-wrap:wrap;"><button class="btn" onclick="exportProducts()">Export (Excel)</button>' +
+    '<button class="btn btn-primary" onclick="openProductForm()">+ Add product</button></div></div>' +
+    '<p class="note" style="margin-bottom:10px;">Cost price is the factory price. There is no stock count here: every product can always be sold.</p>' +
+    '<div class="searchbar"><input type="text" id="prodSearch" placeholder="Search by name, SKU or barcode" value="' + esc(state.prodSearch) + '" oninput="state.prodSearch=this.value; renderProductList()"></div>' +
+    '<div class="card"><div id="prodList" class="tablewrap"></div></div>';
+  renderProductList();
+};
+function renderProductList() {
+  const el = $('prodList');
+  if (!el) return;
+  const q = state.prodSearch.toLowerCase();
+  const list = allProducts().filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) >= 0 || (p.sku && p.sku.toLowerCase().indexOf(q) >= 0) || (p.barcode && p.barcode.indexOf(q) >= 0); });
+  if (!list.length) { el.innerHTML = '<div class="empty">No products yet.</div>'; return; }
+  el.innerHTML = '<table class="plain"><tr><th>Name</th><th>SKU</th><th>Category</th><th>Factory cost</th><th>Retail</th><th>Wholesale</th><th>Installer</th><th></th></tr>' +
+    list.map(function (p) {
+      return '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.sku || '-') + '</td><td>' + esc(p.category || '-') + '</td><td>' + fmt(p.costPrice) + '</td>' +
+        TIERS.map(function (t) { return '<td>' + (hasTierPrice(p, t) ? fmt(tierPrice(p, t)) : '&mdash;') + '</td>'; }).join('') +
+        '<td style="text-align:right; white-space:nowrap;"><button class="btn btn-sm" onclick="openProductForm(' + p.id + ')">Edit</button> <button class="btn btn-sm btn-danger" onclick="openDeleteProduct(' + p.id + ')">Delete</button></td></tr>';
+    }).join('') + '</table>';
+}
+function openProductForm(productId) {
+  const p = productId ? getProd(productId) : null;
+  const markups = getMarkups();
+  const anyMk = PRICE_FIELDS.some(function (f) { return markups[f.key] !== '' && markups[f.key] != null; });
+  modal('<h3>' + (p ? 'Edit product' : 'Add product') + '</h3>' +
+    '<div class="field"><label>Name *</label><input type="text" id="pfName" value="' + esc(p ? p.name : '') + '"></div>' +
+    '<div class="field"><label>Factory cost price *</label><input type="number" id="pfCost" step="any" value="' + esc(p ? (p.costPrice || '') : '') + '"></div>' +
+    '<div class="row"><div class="field"><label>Retail price</label><input type="number" id="pfRetail" step="any" value="' + esc(p && p.retailPrice != null ? p.retailPrice : '') + '"></div>' +
+    '<div class="field"><label>Wholesale price</label><input type="number" id="pfWholesale" step="any" value="' + esc(p && p.wholesalePrice != null ? p.wholesalePrice : '') + '"></div>' +
+    '<div class="field"><label>Installer price</label><input type="number" id="pfInstaller" step="any" value="' + esc(p && p.installerPrice != null ? p.installerPrice : '') + '"></div></div>' +
+    (anyMk ? '<p class="note" style="margin-bottom:10px;">Changing the cost price recalculates the selling prices from your percentages. You can still type over them.</p>' : '') +
+    '<div class="row"><div class="field"><label>Category (optional)</label><input type="text" id="pfCategory" value="' + esc(p ? (p.category || '') : '') + '"></div>' +
+    '<div class="field"><label>SKU (optional)</label><input type="text" id="pfSku" value="' + esc(p ? (p.sku || '') : '') + '"></div></div>' +
+    '<div class="field"><label>Barcode (optional)</label><input type="text" id="pfBarcode" value="' + esc(p ? (p.barcode || '') : '') + '"></div>' +
+    '<div id="pfErr" class="errtext"></div>' +
+    '<div class="modalactions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveProduct(' + (p ? p.id : 'null') + ')">Save</button></div>');
+  const costEl = $('pfCost'), original = {};
+  PRICE_FIELDS.forEach(function (f) { original[f.key] = $(f.input).value; });
+  costEl.addEventListener('input', function () {
+    const cost = Number(costEl.value);
+    const unchanged = p && cost === N(p.costPrice);
+    const calc = pricesFromCost(cost, markups);
+    PRICE_FIELDS.forEach(function (f) {
+      if (markups[f.key] === '' || markups[f.key] == null) return;
+      if (unchanged) $(f.input).value = original[f.key];
+      else if (calc[f.key] !== undefined) $(f.input).value = calc[f.key];
+      else $(f.input).value = original[f.key];
+    });
+  });
+}
+async function saveProduct(productId) {
+  const err = $('pfErr');
+  const name = $('pfName').value.trim();
+  const costPrice = Number($('pfCost').value);
+  const num = function (id) { const v = $(id).value; return v === '' ? null : Number(v); };
+  const retailPrice = num('pfRetail'), wholesalePrice = num('pfWholesale'), installerPrice = num('pfInstaller');
+  if (!name) { err.textContent = 'Enter a product name.'; return; }
+  if (!(costPrice > 0)) { err.textContent = 'Enter the factory cost price (more than 0).'; return; }
+  for (const v of [retailPrice, wholesalePrice, installerPrice]) if (v !== null && !(v >= 0)) { err.textContent = 'Prices must be 0 or more.'; return; }
+  const dup = allProducts().find(function (x) { return x.name.toLowerCase() === name.toLowerCase() && x.id !== productId; });
+  if (dup) { err.textContent = 'A product named "' + name + '" already exists.'; return; }
+  const p = productId ? clone(getProd(productId)) : {};
+  const before = productId ? clone(getProd(productId)) : null;
+  p.name = name; p.costPrice = costPrice; p.retailPrice = retailPrice; p.wholesalePrice = wholesalePrice; p.installerPrice = installerPrice;
+  p.category = $('pfCategory').value.trim() || null; p.sku = $('pfSku').value.trim() || null; p.barcode = $('pfBarcode').value.trim() || null;
+  delete p.stock;
+  let diffs = [];
+  if (before) {
+    ['name', 'costPrice', 'retailPrice', 'wholesalePrice', 'installerPrice'].forEach(function (k) { if ((before[k] == null ? null : before[k]) !== (p[k] == null ? null : p[k])) diffs.push(k + ': ' + (before[k] == null ? '(empty)' : before[k]) + ' -> ' + (p[k] == null ? '(empty)' : p[k])); });
+  }
+  await put('products', p);
+  await logActivity(productId ? 'product-edit' : 'product-add', state.user.name + ' ' + (productId ? 'edited' : 'added') + ' product ' + name + (diffs.length ? ' [' + diffs.join('; ') + ']' : ''));
+  closeModal(); toast('Product saved.'); renderProductList();
+}
+function openDeleteProduct(id) {
+  const p = getProd(id);
+  if (!p) return;
+  askConfirm('Delete ' + p.name + '?', 'Past sales keep this product\'s name and prices. This cannot be undone.', 'Delete product', async function () {
+    await del('products', id);
+    await logActivity('product-delete', state.user.name + ' deleted product ' + p.name);
+    closeModal(); toast('Product deleted.'); renderProductList();
+  });
+}
+async function exportProducts() {
+  const rows = allProducts().map(function (p) {
+    return { Name: p.name, SKU: p.sku || '', Barcode: p.barcode || '', Category: p.category || '', 'Factory Cost': N(p.costPrice),
+      'Retail Price': hasTierPrice(p, 'retail') ? N(p.retailPrice) : '', 'Wholesale Price': hasTierPrice(p, 'wholesale') ? N(p.wholesalePrice) : '', 'Installer Price': hasTierPrice(p, 'installer') ? N(p.installerPrice) : '' };
+  });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Products');
+  XLSX.writeFile(wb, 'products-' + todayStr() + '.xlsx');
+  logActivity('export', state.user.name + ' exported the product list');
+}
+
+/* =====================================================================
+   REPORTS
+   ===================================================================== */
+function rangeToDates(range, customStart, customEnd) {
+  const now = new Date();
+  let start, end;
+  if (range === 'all') { start = new Date(0); end = new Date(8640000000000000); }
+  else if (range === 'today') { start = new Date(now); start.setHours(0, 0, 0, 0); end = new Date(); }
+  else if (range === 'week') { start = new Date(now); start.setDate(now.getDate() - 7); end = new Date(); }
+  else if (range === 'month') { start = new Date(now.getFullYear(), now.getMonth(), 1); end = new Date(); }
+  else if (range === 'lastmonth') { start = new Date(now.getFullYear(), now.getMonth() - 1, 1); end = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59); }
+  else { start = customStart ? new Date(customStart + 'T00:00:00') : new Date(0); end = customEnd ? new Date(customEnd + 'T23:59:59') : new Date(); }
+  return { start: start, end: end };
+}
+function rangeSelectHTML(id, current, onchange) {
+  const opts = [['all', 'All time'], ['today', 'Today'], ['week', 'Last 7 days'], ['month', 'This month'], ['lastmonth', 'Last month'], ['custom', 'Custom range']];
+  return '<select id="' + id + '" style="max-width:170px;" onchange="' + onchange + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (current === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+}
+let lastReport = { all: [], start: null, end: null, extra: null };
+
+viewRenderers.reports = function () {
+  const custom = state.repRange === 'custom';
+  $('mainArea').innerHTML =
+    '<div class="head"><h2>Reports</h2><div style="display:flex; gap:8px;"><button class="btn" onclick="loadReport()">Refresh</button><button class="btn btn-primary" onclick="exportReport()">Export (Excel)</button></div></div>' +
+    '<div class="searchbar"><input type="text" id="repSearch" placeholder="Search by buyer, item or receipt" style="max-width:260px;" value="' + esc(state.repSearch) + '" oninput="state.repSearch=this.value.toLowerCase(); renderReport()">' +
+    rangeSelectHTML('repRange', state.repRange, 'onRepRange()') +
+    '<input type="date" id="repStart" class="' + (custom ? '' : 'hidden') + '" style="max-width:160px;" value="' + esc(state.repStart || '') + '" onchange="state.repStart=this.value; loadReport()">' +
+    '<input type="date" id="repEnd" class="' + (custom ? '' : 'hidden') + '" style="max-width:160px;" value="' + esc(state.repEnd || '') + '" onchange="state.repEnd=this.value; loadReport()"></div>' +
+    '<div id="repMetrics" class="metrics"></div>' +
+    '<div class="card"><h3 style="margin-bottom:10px;">Transactions</h3><div id="repTx" class="tablewrap"></div></div>' +
+    '<div class="card"><h3 style="margin-bottom:10px;">Products sold</h3><div id="repProducts" class="tablewrap"></div></div>';
+  loadReport();
+};
+function onRepRange() {
+  state.repRange = $('repRange').value;
+  const c = state.repRange === 'custom';
+  $('repStart').classList.toggle('hidden', !c); $('repEnd').classList.toggle('hidden', !c);
+  loadReport();
+}
+async function fetchSales(startMs, endMs) {
+  const snap = await fdb.collection('sales').where('ts', '>=', startMs).where('ts', '<=', endMs).get();
+  return snap.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return b.ts - a.ts; });
+}
+async function loadReport() {
+  const r = rangeToDates(state.repRange, state.repStart, state.repEnd);
+  if ($('repTx')) $('repTx').innerHTML = '<div class="empty">Loading...</div>';
+  try { lastReport.all = await fetchSales(r.start.getTime(), r.end.getTime()); }
+  catch (e) { reportErr(e); return; }
+  lastReport.start = r.start; lastReport.end = r.end;
+  renderReport();
+}
+function reportSales() {
+  const q = state.repSearch;
+  return (lastReport.all || []).filter(function (s) {
+    return !q || (s.buyer || '').toLowerCase().indexOf(q) >= 0 || (s.receiptNumber || '').toLowerCase().indexOf(q) >= 0 || (s.processedBy || '').toLowerCase().indexOf(q) >= 0 ||
+      s.items.some(function (i) { return i.name.toLowerCase().indexOf(q) >= 0; });
+  });
+}
+function productSummary(sales) {
+  const m = {};
+  sales.forEach(function (s) {
+    s.items.forEach(function (i) {
+      const k = i.productId != null ? String(i.productId) : i.name;
+      if (!m[k]) m[k] = { name: i.name, units: 0, amount: 0, cost: 0 };
+      m[k].units += N(i.qty); m[k].amount += N(i.price) * N(i.qty); m[k].cost += N(i.cost) * N(i.qty);
+    });
+  });
+  return Object.keys(m).map(function (k) { const x = m[k]; x.profit = x.amount - x.cost; return x; }).sort(function (a, b) { return b.amount - a.amount; });
+}
+function renderReport() {
+  if (!$('repTx')) return;
+  const sales = reportSales();
+  let sent = 0, cost = 0, units = 0;
+  sales.forEach(function (s) { sent += N(s.total); cost += saleCost(s); units += saleUnits(s); });
+  $('repMetrics').innerHTML = metric('Total sent to factory', fmt(sent)) + metric('Factory cost price', fmt(cost)) + metric('Profit held by factory', fmt(sent - cost), true) + metric('Transactions', sales.length) + metric('Units sold', units);
+  if (!sales.length) { $('repTx').innerHTML = '<div class="empty">No transactions in this range.</div>'; $('repProducts').innerHTML = '<div class="empty">Nothing sold in this range.</div>'; return; }
+  $('repTx').innerHTML = '<table class="plain"><tr><th>Date</th><th>Receipt</th><th>Buyer</th><th>Items sold</th><th>Sent</th><th>Factory cost</th><th>Profit held</th><th></th></tr>' +
+    sales.map(function (s) {
+      return '<tr><td>' + fmtDate(s.ts) + '</td><td>' + esc(s.receiptNumber || s.id) + tierBadge(s.priceTier) + '</td><td>' + esc(s.buyer || '-') + '</td>' +
+        '<td>' + s.items.map(function (i) { return esc(i.name) + ' x' + i.qty; }).join('<br>') + '</td>' +
+        '<td>' + fmt(s.total) + '</td><td>' + fmt(saleCost(s)) + '</td><td class="pos">' + fmt(saleProfit(s)) + '</td>' +
+        '<td style="text-align:right; white-space:nowrap;"><button class="btn btn-sm" onclick="printReceipt(' + s.id + ')">Print</button> <button class="btn btn-sm btn-danger" onclick="openDeleteSale(' + s.id + ')">Delete</button></td></tr>';
+    }).join('') + '</table>';
+  $('repProducts').innerHTML = '<table class="plain"><tr><th>Product</th><th>Units sold</th><th>Amount sent</th><th>Factory cost</th><th>Profit held</th></tr>' +
+    productSummary(sales).map(function (p) { return '<tr><td>' + esc(p.name) + '</td><td>' + p.units + '</td><td>' + fmt(p.amount) + '</td><td>' + fmt(p.cost) + '</td><td class="pos">' + fmt(p.profit) + '</td></tr>'; }).join('') + '</table>';
+}
+function openDeleteSale(id) {
+  const s = (lastReport.all || []).find(function (x) { return x.id === id; });
+  if (!s) return;
+  askConfirm('Delete this transaction?', 'Receipt ' + esc(s.receiptNumber || s.id) + ' (' + esc(itemsText(s.items)) + '). Its amounts are removed from the factory totals. This cannot be undone.', 'Delete', async function () {
+    const b = fdb.batch();
+    b.delete(fdb.collection('sales').doc(String(id)));
+    b.set(fdb.collection('settings').doc('ledger'), { key: 'ledger', sent: FV.increment(-N(s.total)), cost: FV.increment(-saleCost(s)), profit: FV.increment(-saleProfit(s)), count: FV.increment(-1), units: FV.increment(-saleUnits(s)) }, { merge: true });
+    await settle(b.commit());
+    await logActivity('sale-delete', state.user.name + ' deleted sale #' + (s.receiptNumber || s.id) + ' (' + itemsText(s.items) + ') total ' + fmt(s.total));
+    closeModal(); toast('Transaction deleted.'); loadReport();
+  });
+}
+async function exportReport() {
+  if (typeof XLSX === 'undefined') { toast('Excel export needs an internet connection the first time.', 5000); return; }
+  const sales = reportSales().slice().sort(function (a, b) { return a.ts - b.ts; });
+  let used = [];
+  try {
+    const snap = await fdb.collection('profitUsed').get();
+    const a = lastReport.start.getTime(), z = lastReport.end.getTime();
+    used = snap.docs.map(function (d) { return d.data(); }).filter(function (u) { return u.ts >= a && u.ts <= z; }).sort(function (x, y) { return x.ts - y.ts; });
+  } catch (e) {}
+  const tx = sales.map(function (s) { return { Date: fmtDate(s.ts), Receipt: s.receiptNumber || s.id, Buyer: s.buyer || '', 'Price Tier': TIER_LABEL[s.priceTier] || 'Retail', Items: itemsText(s.items), Units: saleUnits(s), 'Amount Sent': N(s.total), 'Factory Cost': saleCost(s), 'Profit Held': saleProfit(s), 'Entered By': s.processedBy }; });
+  const lines = [];
+  sales.forEach(function (s) {
+    s.items.forEach(function (i) {
+      lines.push({ Date: fmtDate(s.ts), Receipt: s.receiptNumber || s.id, Buyer: s.buyer || '', Product: i.name, Qty: N(i.qty), 'Price Tier': TIER_LABEL[i.priceTier || s.priceTier] || 'Retail', 'Unit Price': N(i.price), 'Unit Factory Cost': N(i.cost), 'Line Amount': N(i.price) * N(i.qty), 'Line Factory Cost': N(i.cost) * N(i.qty), 'Line Profit': (N(i.price) - N(i.cost)) * N(i.qty) });
+    });
+  });
+  const prods = productSummary(sales).map(function (p) { return { Product: p.name, 'Units Sold': p.units, 'Amount Sent': p.amount, 'Factory Cost': p.cost, 'Profit Held': p.profit }; });
+  let sent = 0, cost = 0; sales.forEach(function (s) { sent += N(s.total); cost += saleCost(s); });
+  const usedTotal = used.reduce(function (a, u) { return a + N(u.amount); }, 0);
+  const L = ledgerNow();
+  const sum = [
+    { Metric: 'Total sent to factory (this report)', Amount: r2(sent) }, { Metric: 'Factory cost price (this report)', Amount: r2(cost) },
+    { Metric: 'Profit held by factory (this report)', Amount: r2(sent - cost) }, { Metric: 'Profit used (this report)', Amount: r2(usedTotal) },
+    { Metric: '', Amount: '' }, { Metric: 'ALL TIME: profit earned', Amount: L.profit }, { Metric: 'ALL TIME: profit used', Amount: L.used }, { Metric: 'ALL TIME: profit held now', Amount: r2(L.profit - L.used) }
+  ];
+  const usedRows = used.map(function (u) { return { Date: fmtDate(u.ts), Amount: N(u.amount), Note: u.note || '', 'Entered By': u.by || '' }; });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tx), 'Transactions');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(lines), 'Sale Lines');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prods), 'Products Sold');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(usedRows), 'Profit Used');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sum), 'Summary');
+  XLSX.writeFile(wb, 'factory-report-' + todayStr() + '.xlsx');
+  logActivity('export', state.user.name + ' exported a report');
+}
+
+/* =====================================================================
+   FACTORY ACCOUNT
+   ===================================================================== */
+viewRenderers.factory = function () {
+  $('mainArea').innerHTML =
+    '<div class="head"><h2>Factory account</h2><div style="display:flex; gap:8px; flex-wrap:wrap;"><button class="btn" onclick="confirmRebuild()">Recalculate totals</button>' +
+    '<button class="btn btn-primary" onclick="openProfitUsed()">+ Record profit used</button></div></div>' +
+    '<div id="ledgerMetrics" class="metrics"></div>' +
+    '<p class="note" style="margin-bottom:14px;">Profit held = what customers paid (sent to the factory) minus the factory cost price of the goods, minus any profit you have already used. Record profit used whenever the factory takes it off your balance for a new purchase.</p>' +
+    '<div class="card"><h3 style="margin-bottom:10px;">Profit used</h3><div id="usedList" class="tablewrap"></div></div>';
+  renderLedgerMetrics(); loadUsed();
+};
+function renderLedgerMetrics() {
+  const el = $('ledgerMetrics');
+  if (!el) return;
+  const L = ledgerNow();
+  el.innerHTML = metric('Total sent to factory', fmt(L.sent)) + metric('Factory cost price', fmt(L.cost)) + metric('Profit earned', fmt(L.profit)) + metric('Profit used', fmt(L.used)) +
+    metric('Profit held now', fmt(L.profit - L.used), true) + metric('Sales / units', L.count + ' / ' + L.units);
+}
+async function loadUsed() {
+  const el = $('usedList');
+  try {
+    const snap = await fdb.collection('profitUsed').get();
+    const rows = snap.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return b.ts - a.ts; });
+    if (!el) return;
+    if (!rows.length) { el.innerHTML = '<div class="empty">No profit used yet.</div>'; return; }
+    el.innerHTML = '<table class="plain"><tr><th>Date</th><th>Amount</th><th>Note</th><th>By</th><th></th></tr>' +
+      rows.map(function (u) { return '<tr><td>' + fmtDateShort(u.ts) + '</td><td>' + fmt(u.amount) + '</td><td>' + esc(u.note || '') + '</td><td>' + esc(u.by || '') + '</td><td style="text-align:right;"><button class="btn btn-sm btn-danger" onclick="openDeleteUsed(' + u.id + ')">Delete</button></td></tr>'; }).join('') + '</table>';
+  } catch (e) { reportErr(e); }
+}
+function openProfitUsed() {
+  const L = ledgerNow();
+  modal('<h3>Record profit used</h3><p class="note" style="margin-bottom:10px;">Profit held now: <strong>' + fmt(L.profit - L.used) + '</strong></p>' +
+    '<div class="field"><label>Amount *</label><input type="number" id="puAmount" step="any" min="0"></div>' +
+    '<div class="field"><label>Date</label><input type="date" id="puDate" value="' + todayStr() + '"></div>' +
+    '<div class="field"><label>Note (optional)</label><input type="text" id="puNote" placeholder="e.g. Used toward new purchase"></div>' +
+    '<div id="puErr" class="errtext"></div><div class="modalactions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveProfitUsed()">Save</button></div>');
+}
+async function saveProfitUsed() {
+  const amount = r2($('puAmount').value), note = $('puNote').value.trim(), date = $('puDate').value, err = $('puErr');
+  if (!(amount > 0)) { err.textContent = 'Enter an amount more than 0.'; return; }
+  const L = ledgerNow();
+  if (amount > r2(L.profit - L.used) + 0.001) { err.textContent = 'That is more than the profit held now (' + fmt(L.profit - L.used) + '). If the totals look wrong, use Recalculate totals first.'; return; }
+  const ts = date && date !== todayStr() ? new Date(date + 'T12:00:00').getTime() : Date.now();
+  const entry = { id: newId(), amount: amount, note: note || null, by: state.user.name, ts: ts };
+  const b = fdb.batch();
+  b.set(fdb.collection('profitUsed').doc(String(entry.id)), entry);
+  b.set(fdb.collection('settings').doc('ledger'), { key: 'ledger', used: FV.increment(amount) }, { merge: true });
+  await settle(b.commit());
+  await logActivity('profit-used', state.user.name + ' recorded ' + fmt(amount) + ' of profit used' + (note ? ' (' + note + ')' : ''));
+  closeModal(); toast('Saved.'); loadUsed();
+}
+function openDeleteUsed(id) {
+  askConfirm('Delete this entry?', 'The amount goes back into the profit held. This cannot be undone.', 'Delete', async function () {
+    const d = await fdb.collection('profitUsed').doc(String(id)).get();
+    if (!d.exists) { closeModal(); loadUsed(); return; }
+    const u = d.data();
+    const b = fdb.batch();
+    b.delete(fdb.collection('profitUsed').doc(String(id)));
+    b.set(fdb.collection('settings').doc('ledger'), { key: 'ledger', used: FV.increment(-N(u.amount)) }, { merge: true });
+    await settle(b.commit());
+    await logActivity('profit-used-delete', state.user.name + ' deleted a profit-used entry of ' + fmt(u.amount));
+    closeModal(); toast('Entry deleted.'); loadUsed();
+  });
+}
+function confirmRebuild() {
+  askConfirm('Recalculate totals?', 'This re-adds every sale and profit-used entry to rebuild the totals above. Use it if the numbers ever look wrong. It reads all records once.', 'Recalculate', async function () {
+    await rebuildLedger(); closeModal(); toast('Totals recalculated.'); renderLedgerMetrics();
+  }, false);
+}
+
+/* =====================================================================
+   BACKUP
+   ===================================================================== */
+viewRenderers.backup = function () {
+  $('mainArea').innerHTML = '<div class="head"><h2>Backup</h2></div>' +
+    '<div class="card"><h3 style="margin-bottom:8px;">Export backup</h3><p class="note" style="margin-bottom:12px;">Downloads everything (products, sales, profit used' + (state.user.role === 'admin' ? ', settings and activity log' : '') + ') as one .json file. Keep it somewhere safe.</p>' +
+    '<button class="btn btn-primary" onclick="exportBackup()">Export backup (.json)</button></div>' +
+    '<div class="card"><h3 style="margin-bottom:8px;">Restore from backup</h3><p class="note" style="margin-bottom:12px;">Adds the records from a backup file. Records with the same ID are overwritten; nothing else is deleted. Staff accounts are not restored: create them in Users. Totals are recalculated afterwards.</p>' +
+    '<input type="file" id="restoreFile" accept=".json" class="hidden" onchange="restoreBackup(this)"><button class="btn" onclick="$(\'restoreFile\').click()">Choose backup file</button></div>';
+};
+async function exportBackup() {
+  try {
+    const isAdm = state.user.role === 'admin';
+    const sales = (await fdb.collection('sales').get()).docs.map(function (d) { return d.data(); });
+    const used = (await fdb.collection('profitUsed').get()).docs.map(function (d) { return d.data(); });
+    const data = { app: 'factory-pos', exportedAt: Date.now(), products: Array.from(cache.products.values()), sales: sales, profitUsed: used };
+    if (isAdm) {
+      data.settings = Array.from(cache.settings.values());
+      data.activity = (await fdb.collection('activity').get()).docs.map(function (d) { return d.data(); });
+    }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'factory-pos-backup-' + todayStr() + '.json'; a.click();
+    await logActivity('backup', state.user.name + ' exported a backup');
+    await setSetting('lastBackup', Date.now());
+    toast('Backup downloaded.');
+  } catch (e) { reportErr(e); }
+}
+function restoreBackup(input) {
+  if (!input.files.length) return;
+  const file = input.files[0];
+  askConfirm('Import this backup?', 'Records in the file are added to the shop data. Same-ID records are overwritten. Nothing else is deleted.', 'Import now', async function () {
+    let data;
+    try { data = JSON.parse(await file.text()); } catch (e) { closeModal(); toast('Invalid backup file.'); return; }
+    const isAdm = state.user.role === 'admin';
+    const jobs = [];
+    ['products', 'sales', 'profitUsed'].concat(isAdm ? ['activity'] : []).forEach(function (store) {
+      (data[store] || []).forEach(function (row) { if (row && row.id !== undefined && row.id !== null) jobs.push([store, String(row.id), row]); });
+    });
+    if (isAdm) {
+      (data.settings || []).forEach(function (row) {
+        if (!row || !row.key || row.key === 'ledger') return;
+        if (String(row.key).indexOf('seq_') === 0) { const cur = cache.settings.get(String(row.key)); if (cur && N(cur.value) > N(row.value)) return; }
+        jobs.push(['settings', String(row.key), row]);
+      });
+    }
+    try {
+      for (let i = 0; i < jobs.length; i += 400) {
+        const b = fdb.batch();
+        jobs.slice(i, i + 400).forEach(function (j) { b.set(fdb.collection(j[0]).doc(j[1]), clone(j[2])); });
+        await b.commit();
+        toast('Importing... ' + Math.min(i + 400, jobs.length) + ' of ' + jobs.length, 1500);
+      }
+      await rebuildLedger();
+    } catch (e) { closeModal(); toast('Import failed: ' + friendlyError(e), 6000); return; }
+    await logActivity('restore', state.user.name + ' imported a backup (' + jobs.length + ' records)');
+    closeModal(); toast('Import complete: ' + jobs.length + ' records.', 4000);
+    $('restoreFile').value = '';
+  }, false);
+}
+
+/* =====================================================================
+   USERS (admin)
+   ===================================================================== */
+viewRenderers.users = async function () {
+  $('mainArea').innerHTML = '<div class="head"><h2>Users</h2><button class="btn btn-primary" onclick="openUserForm()">+ Add user</button></div><div class="card"><div id="usersList" class="tablewrap"></div></div>';
+  try {
+    const users = (await fdb.collection('users').get()).docs.map(function (d) { return d.data(); }).filter(function (u) { return u.active !== false; });
+    $('usersList').innerHTML = '<table class="plain"><tr><th>Name</th><th>Username</th><th>Role</th><th></th></tr>' + users.map(function (u) {
+      return '<tr><td>' + esc(u.name) + (u.isFirstAdmin ? ' <span class="badge">Original admin</span>' : '') + '</td><td>' + esc(u.username || '') + '</td><td><span class="badge">' + esc(u.role) + '</span></td>' +
+        '<td style="text-align:right;">' + (!u.isFirstAdmin ? '<button class="btn btn-sm btn-danger" onclick="openDeleteUser(' + u.id + ')">Delete</button>' : '') + '</td></tr>';
+    }).join('') + '</table>';
+  } catch (e) { reportErr(e); }
+};
+function openUserForm() {
+  modal('<h3>Add user</h3><div class="field"><label>Full name</label><input type="text" id="nuName"></div>' +
+    '<div class="field"><label>Username</label><input type="text" id="nuUsername" autocapitalize="none" placeholder="Letters and numbers, no spaces"></div>' +
+    '<div class="field"><label>Role</label><select id="nuRole"><option value="manager">Manager</option><option value="admin">Admin</option></select></div>' +
+    '<div class="field"><label>Password (6+ characters)</label><input type="text" id="nuPin" autocomplete="off"></div>' +
+    '<p class="note">Tell the person this password. They can change it later in My account.</p><div id="nuErr" class="errtext"></div>' +
+    '<div class="modalactions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" id="btnSaveNewUser" onclick="saveNewUser()">Create user</button></div>');
+}
+async function createAuthUser(username, password) {
+  let sec = firebase.apps.find(function (a) { return a.name === 'secondary'; });
+  if (!sec) sec = firebase.initializeApp(firebaseConfig, 'secondary');
+  const cred = await sec.auth().createUserWithEmailAndPassword(toEmail(username), password);
+  const uid = cred.user.uid;
+  await sec.auth().signOut();
+  return uid;
+}
+async function saveNewUser() {
+  const btn = $('btnSaveNewUser'), err = $('nuErr');
+  const resetBtn = function () { if (btn) btn.disabled = false; };
+  if (btn) btn.disabled = true;
+  const name = $('nuName').value.trim(), username = $('nuUsername').value.trim().toLowerCase(), role = $('nuRole').value, pw = $('nuPin').value;
+  if (!name) { err.textContent = 'Enter a full name.'; resetBtn(); return; }
+  if (!validUsername(username)) { err.textContent = 'Username: 3-30 letters, numbers, dot, dash or underscore. No spaces.'; resetBtn(); return; }
+  if (pw.length < 6) { err.textContent = 'Password must be at least 6 characters.'; resetBtn(); return; }
+  const existing = (await fdb.collection('users').get()).docs.map(function (d) { return d.data(); });
+  if (existing.some(function (u) { return (u.username || '').toLowerCase() === username; })) { err.textContent = 'That username is already taken.'; resetBtn(); return; }
+  let uid;
+  try { uid = await createAuthUser(username, pw); } catch (e) { err.textContent = authMsg(e); resetBtn(); return; }
+  const id = newId();
+  try {
+    await fdb.doc('roles/' + uid).set({ uid: uid, role: role, active: true, userId: id, name: name, username: username });
+    await put('users', { id: id, name: name, username: username, uid: uid, role: role, active: true });
+  } catch (e) { err.textContent = authMsg(e); resetBtn(); return; }
+  await logActivity('user-add', state.user.name + ' created ' + role + ' account for ' + name);
+  closeModal(); toast('User created.'); viewRenderers.users();
+}
+async function openDeleteUser(userId) {
+  const d = await fdb.collection('users').doc(String(userId)).get();
+  if (!d.exists) return;
+  const u = d.data();
+  askConfirm('Delete ' + u.name + '\'s account?', 'Their past sales stay. Their login stops working. This cannot be undone.', 'Delete account', async function () {
+    if (u.uid) await fdb.doc('roles/' + u.uid).set({ active: false }, { merge: true });
+    await del('users', userId);
+    await logActivity('user-delete', state.user.name + ' deleted ' + u.role + ' account for ' + u.name);
+    closeModal(); toast('User removed.'); viewRenderers.users();
+  });
+}
+
+/* =====================================================================
+   SETTINGS (admin)
+   ===================================================================== */
+viewRenderers.settings = function () {
+  const markups = getMarkups(), currency = getSetting('currency', 'NGN');
+  $('mainArea').innerHTML = '<h2 style="margin-bottom:14px;">Settings</h2>' +
+    '<div class="card"><h3 style="margin-bottom:10px;">Shop details</h3>' +
+    '<div class="field"><label>Shop name</label><input type="text" id="stShopName" value="' + esc(getSetting('shopName', '')) + '"></div>' +
+    '<div class="field"><label>Address</label><input type="text" id="stAddress" value="' + esc(getSetting('shopAddress', '')) + '"></div>' +
+    '<div class="field"><label>Phone</label><input type="text" id="stPhone" value="' + esc(getSetting('shopPhone', '')) + '"></div>' +
+    '<div class="field"><label>Receipt footer message</label><input type="text" id="stFooter" value="' + esc(getSetting('receiptFooter', '')) + '"></div>' +
+    '<div class="field"><label>Currency</label><select id="stCurrency">' + Object.keys(CURRENCIES).map(function (c) { return '<option value="' + c + '"' + (c === currency ? ' selected' : '') + '>' + c + ' (' + esc(CURRENCIES[c].trim()) + ')</option>'; }).join('') + '</select></div>' +
+    '<p class="note" style="margin-bottom:10px;">Changing currency only changes the symbol. It does not convert prices.</p>' +
+    '<button class="btn btn-primary" onclick="saveShopDetails()">Save</button></div>' +
+    '<div class="card"><h3 style="margin-bottom:10px;">Price percentages</h3><div class="row">' +
+    PRICE_FIELDS.map(function (f) { return '<div class="field"><label>' + f.label + ' (% above cost)</label><input type="number" id="' + f.setInput + '" min="0" step="0.5" value="' + esc(markups[f.key]) + '"></div>'; }).join('') + '</div>' +
+    '<p class="note" style="margin-bottom:10px;">Selling price = factory cost + percentage, rounded up to the nearest ' + ROUND_TO + '. Leave a box empty to not auto-fill that price. Save first, then use Apply to reprice every product.</p>' +
+    '<button class="btn btn-primary" onclick="saveMarkups()">Save</button> <button class="btn btn-warning" onclick="reviewApplyMarkups()">Apply to all products</button></div>';
+};
+async function saveShopDetails() {
+  await setSetting('shopName', $('stShopName').value.trim() || 'Factory POS');
+  await setSetting('shopAddress', $('stAddress').value.trim());
+  await setSetting('shopPhone', $('stPhone').value.trim());
+  await setSetting('receiptFooter', $('stFooter').value.trim());
+  await setSetting('currency', $('stCurrency').value);
+  CUR = symbolFor($('stCurrency').value);
+  await logActivity('settings', state.user.name + ' updated shop details');
+  toast('Saved.'); renderApp(); switchView('settings');
+}
+async function saveMarkups() {
+  const values = {};
+  for (const f of PRICE_FIELDS) {
+    const el = $(f.setInput), raw = el.value.trim();
+    if (el.validity.badInput || (raw !== '' && !(Number(raw) >= 0))) { toast('Enter 0 or more for ' + f.label + '.'); return; }
+    values[f.key] = raw === '' ? '' : Number(raw);
+  }
+  for (const f of PRICE_FIELDS) await setSetting(f.setting, values[f.key]);
+  await logActivity('settings', state.user.name + ' set price percentages: ' + PRICE_FIELDS.map(function (f) { return f.label + ' ' + (values[f.key] === '' ? '-' : values[f.key] + '%'); }).join(', '));
+  toast('Percentages saved.');
+}
+function planPriceUpdate() {
+  const markups = getMarkups();
+  const changes = [], noCost = [];
+  allProducts().forEach(function (p) {
+    if (!(N(p.costPrice) > 0)) { noCost.push(p.name); return; }
+    const calc = pricesFromCost(N(p.costPrice), markups);
+    if (Object.keys(calc).some(function (k) { return N(p[k]) !== calc[k]; })) changes.push({ p: p, calc: calc });
+  });
+  return { markups: markups, changes: changes, noCost: noCost };
+}
+function reviewApplyMarkups() {
+  const plan = planPriceUpdate();
+  if (PRICE_FIELDS.every(function (f) { return plan.markups[f.key] === '' || plan.markups[f.key] == null; })) { toast('Save your percentages first.'); return; }
+  if (!plan.changes.length) { toast('No prices need changing.'); return; }
+  askConfirm('Change prices on ' + plan.changes.length + ' product(s)?', 'Retail, wholesale and installer prices are recalculated from each product\'s factory cost using your saved percentages. Prices typed by hand on these products are replaced.' +
+    (plan.noCost.length ? '<br><br>' + plan.noCost.length + ' product(s) with no cost price are left unchanged.' : ''), 'Change prices', async function () {
+    const rows = plan.changes.map(function (c) { return { id: String(c.p.id), data: clone(c.calc) }; });
+    for (let i = 0; i < rows.length; i += 400) {
+      const b = fdb.batch();
+      rows.slice(i, i + 400).forEach(function (r) { b.set(fdb.collection('products').doc(r.id), r.data, { merge: true }); });
+      await b.commit();
+    }
+    rows.forEach(function (r) { const cur = cache.products.get(r.id); if (cur) Object.assign(cur, r.data); });
+    await logActivity('product-edit', state.user.name + ' applied price percentages to ' + rows.length + ' product(s)');
+    closeModal(); toast('Prices updated on ' + rows.length + ' product(s).');
+  }, false);
+}
+
+/* =====================================================================
+   ACTIVITY LOG (admin)
+   ===================================================================== */
+viewRenderers.activity = function () {
+  const c = state.actRange === 'custom';
+  $('mainArea').innerHTML = '<h2 style="margin-bottom:14px;">Activity log</h2><div class="searchbar">' +
+    '<input type="text" id="actSearch" placeholder="Search by name or action" style="max-width:260px;" value="' + esc(state.actSearch) + '" oninput="state.actSearch=this.value.toLowerCase(); renderActivity()">' +
+    rangeSelectHTML('actRange', state.actRange, 'onActRange()') +
+    '<input type="date" id="actStart" class="' + (c ? '' : 'hidden') + '" style="max-width:160px;" value="' + esc(state.actStart || '') + '" onchange="state.actStart=this.value; loadActivity()">' +
+    '<input type="date" id="actEnd" class="' + (c ? '' : 'hidden') + '" style="max-width:160px;" value="' + esc(state.actEnd || '') + '" onchange="state.actEnd=this.value; loadActivity()"></div>' +
+    '<div class="card"><div id="actList" class="tablewrap"></div></div>';
+  loadActivity();
+};
+function onActRange() {
+  state.actRange = $('actRange').value;
+  const c = state.actRange === 'custom';
+  $('actStart').classList.toggle('hidden', !c); $('actEnd').classList.toggle('hidden', !c);
+  loadActivity();
+}
+let actRows = [];
+async function loadActivity() {
+  const r = rangeToDates(state.actRange, state.actStart, state.actEnd);
+  try {
+    const snap = await fdb.collection('activity').where('ts', '>=', r.start.getTime()).where('ts', '<=', r.end.getTime()).get();
+    actRows = snap.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return b.ts - a.ts; });
+  } catch (e) { reportErr(e); return; }
+  renderActivity();
+}
+function renderActivity() {
+  const el = $('actList');
+  if (!el) return;
+  const q = state.actSearch;
+  const rows = actRows.filter(function (r) { return !q || (r.by || '').toLowerCase().indexOf(q) >= 0 || (r.detail || '').toLowerCase().indexOf(q) >= 0 || (r.action || '').toLowerCase().indexOf(q) >= 0; });
+  if (!rows.length) { el.innerHTML = '<div class="empty">No activity in this range.</div>'; return; }
+  el.innerHTML = '<table class="plain"><tr><th>When</th><th>By</th><th>Detail</th></tr>' + rows.map(function (r) {
+    return '<tr><td>' + fmtDate(r.ts) + '</td><td>' + esc(r.by) + (r.role ? ' (' + esc(r.role) + ')' : '') + '</td><td>' + esc(r.detail) + '</td></tr>';
+  }).join('') + '</table>';
+}
+
+/* =====================================================================
+   START
+   ===================================================================== */
+window.addEventListener('unhandledrejection', function (ev) { reportErr(ev.reason); });
+if (!CONFIG_OK) {
+  $('app').innerHTML = '<div class="loginwrap"><div class="loginbox"><div class="logo">F</div><h2>Setup needed</h2>' +
+    '<p class="sub">Paste your Firebase project config into the <b>firebaseConfig</b> block near the top of this file, then reload.</p></div></div>';
+} else {
+  boot();
+}
+</script>
+</body>
+</html>
